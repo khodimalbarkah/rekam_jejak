@@ -62,8 +62,9 @@
     .btn-lang { background: #f0f7ff; color: var(--primary); }
     .btn-pin { background: #dbeafe; color: #172e4f; }
     .btn-print { background: #3874b8; color: #ffffff; }
-    .btn-mic { background: #2b6cb0; color: #ffffff; font-size: 0.95rem; padding: 12px 18px; }
+    .btn-mic { background: #2b6cb0; color: #ffffff; font-size: 0.93rem; padding: 11px 16px; }
     .btn-mic.recording { background: var(--danger); animation: pulse 1.2s infinite; }
+    .btn-ai { background: #3b5bdb; color: #ffffff; font-size: 0.93rem; padding: 11px 18px; }
     .btn-save { background: var(--primary); color: #ffffff; font-size: 0.95rem; padding: 12px 20px; }
     .btn-soft { background: #e8f1fa; color: var(--primary); border: 1px solid #bfdbfe; }
     .btn-outline { background: #f8fbff; color: var(--primary); border: 1px solid var(--border); }
@@ -76,6 +77,13 @@
       padding: 18px;
       margin-bottom: 16px;
       box-shadow: 0 2px 10px rgba(27, 54, 93, 0.05);
+    }
+    .voice-box {
+      background: var(--surface-soft);
+      border: 1px dashed #93b8e3;
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 16px;
     }
     .voice-meter {
       display: flex;
@@ -112,30 +120,54 @@
     label { display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 4px; color: var(--muted); }
     input, select, textarea {
       width: 100%;
-      padding: 10px 12px;
+      padding: 9px 11px;
       border: 1px solid var(--border);
-      border-radius: 9px;
+      border-radius: 8px;
       font-family: inherit;
-      font-size: 0.93rem;
+      font-size: 0.9rem;
       color: var(--text);
       background: #fff;
+      margin-bottom: 8px;
     }
-    textarea { resize: vertical; min-height: 110px; margin-bottom: 12px; }
+    textarea { resize: vertical; min-height: 85px; }
+    .ai-filled {
+      border-color: #2b6cb0 !important;
+      background: #f0f7ff !important;
+      transition: background 0.3s;
+    }
     .quick-row {
       display: flex;
       flex-wrap: wrap;
-      gap: 10px;
+      gap: 8px;
       align-items: center;
-      margin-bottom: 12px;
     }
     .foto-chip {
       font-size: 0.8rem;
       color: var(--primary);
-      background: var(--surface-soft);
+      background: #fff;
+      border: 1px solid #bfdbfe;
       padding: 5px 10px;
       border-radius: 99px;
       font-weight: 600;
     }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+    }
+    .bilingual-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 14px;
+      margin-top: 8px;
+    }
+    .lang-box {
+      background: #f7fbff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 13px;
+    }
+    .lang-box strong { color: var(--primary); }
 
     .filter-bar {
       display: flex;
@@ -202,34 +234,79 @@
     </div>
   </header>
 
-  <!-- FORM SUPER SIMPEL: REKAM -> SIMPAN (AI OTOMATIS 2 BAHASA) -->
   <div class="card no-print hidden" id="adminCard">
-    <div class="voice-meter">
-      <span id="micLiveStatus">⚪ Siap merekam</span>
-      <span id="wordCounter">0 / 500 kata</span>
-    </div>
-    <div class="meter-bar-wrap"><div class="meter-bar" id="meterBar"></div></div>
-    <div class="alert-box" id="voiceAlert"></div>
-
-    <textarea id="rawVoice" oninput="updateVoiceMeter()" placeholder="Tekan Rekam Suara lalu ceritakan kegiatan Anda (waktu, tempat, dan peristiwa). AI otomatis merapikan &amp; menerjemahkan ke Bahasa Arab saat disimpan..."></textarea>
-
-    <div class="quick-row">
-      <button type="button" class="btn-mic" id="btnMic" onclick="toggleMic()">🎤 Mulai Rekam Suara</button>
-      <div style="width:155px;">
-        <input type="date" id="fDate" title="Tanggal Kegiatan" />
+    <!-- TAHAP 1: REKAM SUARA & FOTO -> PROSES AI -->
+    <div class="voice-box">
+      <label id="t_step1" style="color:#1b365d; font-size:0.86rem;">1. Rekam Suara / Catat Aktivitas, lalu Klik Proses AI</label>
+      <div class="voice-meter">
+        <span id="micLiveStatus">⚪ Siap merekam</span>
+        <span id="wordCounter">0 / 500 kata</span>
       </div>
-      <input type="file" id="fCam" accept="image/*" capture="environment" class="hidden" onchange="pickFoto(this)" />
-      <input type="file" id="fGal" accept="image/*" class="hidden" onchange="pickFoto(this)" />
-      <button type="button" class="btn-soft" id="btnCam" onclick="document.getElementById('fCam').click()">📷 Kamera</button>
-      <button type="button" class="btn-soft" id="btnGal" onclick="document.getElementById('fGal').click()">🖼️ Galeri</button>
-      <span id="fotoChip" class="foto-chip hidden"></span>
+      <div class="meter-bar-wrap"><div class="meter-bar" id="meterBar"></div></div>
+      <div class="alert-box" id="voiceAlert"></div>
+
+      <textarea id="rawVoice" oninput="updateVoiceMeter()" placeholder="Tekan Rekam Suara lalu ceritakan kegiatan Anda (waktu, tempat, peristiwa)..."></textarea>
+
+      <div class="quick-row">
+        <button type="button" class="btn-mic" id="btnMic" onclick="toggleMic()">🎤 Mulai Rekam Suara</button>
+        <input type="file" id="fCam" accept="image/*" capture="environment" class="hidden" onchange="pickFoto(this)" />
+        <input type="file" id="fGal" accept="image/*" class="hidden" onchange="pickFoto(this)" />
+        <button type="button" class="btn-soft" id="btnCam" onclick="document.getElementById('fCam').click()">📷 Kamera</button>
+        <button type="button" class="btn-soft" id="btnGal" onclick="document.getElementById('fGal').click()">🖼️ Galeri</button>
+        <span id="fotoChip" class="foto-chip hidden"></span>
+      </div>
+
+      <div style="margin-top:10px; display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+        <button type="button" class="btn-ai" id="btnAI" onclick="processAI()">✨ Proses AI (Isi Kolom Otomatis)</button>
+        <button type="button" class="btn-outline" id="btnClear" onclick="clearAll()">Bersihkan</button>
+      </div>
+      <div class="alert-box" id="aiAlert" style="margin-top:10px; margin-bottom:0;"></div>
     </div>
 
-    <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
-      <button type="button" class="btn-save" id="btnSave" onclick="quickSave()">✨ Proses AI &amp; Langsung Simpan</button>
-      <button type="button" class="btn-outline" id="btnClear" onclick="clearInput()">Bersihkan</button>
-    </div>
-    <div class="alert-box" id="saveAlert" style="margin-top:10px; margin-bottom:0;"></div>
+    <!-- TAHAP 2: KOREKSI / EDIT HASIL AI SEBELUM DISIMPAN -->
+    <form id="logForm" onsubmit="saveLog(event)">
+      <label id="t_step2" style="color:#1b365d; font-size:0.86rem; margin-bottom:8px;">2. Periksa &amp; Koreksi Hasil AI di Bawah Ini Sebelum Menyimpan</label>
+      <div class="form-grid">
+        <div>
+          <label id="t_lbl_date">Tanggal</label>
+          <input type="date" id="fDate" required />
+        </div>
+        <div>
+          <label id="t_lbl_time">Waktu / Jam</label>
+          <input type="text" id="fTime" placeholder="Contoh: 16:00 WIB" />
+        </div>
+        <div>
+          <label id="t_lbl_cat">Kategori</label>
+          <select id="fCat" required></select>
+        </div>
+      </div>
+
+      <div class="bilingual-grid">
+        <div class="lang-box" dir="ltr">
+          <strong>🇮🇩 Versi Bahasa Indonesia (Yayasan)</strong>
+          <label id="t_place_id" style="margin-top:8px">Tempat Kejadian</label>
+          <input type="text" id="fPlaceId" required />
+          <label id="t_title_id">Judul Singkat</label>
+          <input type="text" id="fTitleId" required />
+          <label id="t_desc_id">Uraian Peristiwa</label>
+          <textarea id="fDescId" required></textarea>
+        </div>
+        <div class="lang-box" dir="rtl">
+          <strong>🇸🇦 النسخة العربية (للمتبرعين)</strong>
+          <label id="t_place_ar" style="margin-top:8px">مكان الحدث</label>
+          <input type="text" id="fPlaceAr" required />
+          <label id="t_title_ar">عنوان موجز</label>
+          <input type="text" id="fTitleAr" required />
+          <label id="t_desc_ar">تفاصيل الحدث</label>
+          <textarea id="fDescAr" required></textarea>
+        </div>
+      </div>
+
+      <div style="margin-top:14px; display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+        <button type="submit" class="btn-save" id="btnSave">💾 Simpan Rekam Jejak</button>
+      </div>
+      <div class="alert-box" id="saveAlert" style="margin-top:10px; margin-bottom:0;"></div>
+    </form>
   </div>
 
   <!-- TABEL LAPORAN -->
@@ -280,7 +357,7 @@
 </div>
 
 <script>
-  const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyRImgvQOcajmao6226RhbJc8A3MHxVi6BtHSKiN4KIx3fY6BMqRadVUc7ogr_pXUKa/exec';
+  const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbz6nDOLxrRPgLOXFbhQHS7tRf7RSnWrhJwnNyfEQzI7b_pwuwTP8klPRmPcP27fxrBp/exec';
   const MAX_WORDS = 500;
 
   let lang = 'id';
@@ -288,7 +365,6 @@
   let allRows = [];
   let currentImageBase64 = '';
 
-// Variabel Rekam Suara (Anti-Duplikasi + Support Pause/Resume)
   let recognition = null;
   let isRecording = false;
   let manualPause = false;
@@ -309,12 +385,15 @@
       title: "Ma'had Al-Barkah — Rekam Jejak Khodim",
       subtitle: "Laporan Aktivitas Khodim Pondok Pesantren untuk Yayasan & Donatur",
       btnLang: "العربية", btnAdminLock: "🔐 Mode Khodim", btnAdminOpen: "🔓 Mode Khodim (Aktif)",
-      btnPrint: "🖨️ Cetak / PDF", btnMicStart: "🎤 Mulai Rekam Suara",
-      btnMicPause: "⏸️ Jeda (Pause)",
-      btnMicResume: "▶️ Lanjutkan Rekam",
-      micPaused: "⏸️ Rekaman dijeda — ketuk Lanjutkan untuk menyambung",
-      btnCam: "📷 Kamera", btnGal: "🖼️ Galeri", btnSave: "✨ Proses AI & Langsung Simpan",
-      btnClear: "Bersihkan", phVoice: "Tekan Rekam Suara lalu ceritakan kegiatan Anda (waktu, tempat, peristiwa). AI otomatis merapikan & menerjemahkan ke Arab saat disimpan...",
+      btnPrint: "🖨️ Cetak / PDF",
+      step1: "1. Rekam Suara / Catat Aktivitas, lalu Klik Proses AI",
+      step2: "2. Periksa & Koreksi Hasil AI di Bawah Ini Sebelum Menyimpan",
+      btnMicStart: "🎤 Mulai Rekam Suara", btnMicPause: "⏸️ Jeda (Pause)", btnMicResume: "▶️ Lanjutkan Rekam",
+      btnCam: "📷 Kamera", btnGal: "🖼️ Galeri",
+      btnAI: "✨ Proses AI (Isi Kolom Otomatis)", btnClear: "Bersihkan",
+      lblDate: "Tanggal", lblTime: "Waktu / Jam", lblCat: "Kategori",
+      btnSave: "💾 Simpan Rekam Jejak",
+      phVoice: "Tekan Rekam Suara lalu ceritakan kegiatan Anda (waktu, tempat, peristiwa)...",
       from: "Dari Tanggal", to: "Sampai Tanggal", fcat: "Kategori", all: "Semua Kategori",
       refresh: "🔄 Muat Ulang", loading: "⏳ Memuat...",
       thNo: "No", thTime: "Tanggal & Waktu", thPlace: "Tempat Kejadian", thEvent: "Peristiwa & Uraian Kegiatan", thFoto: "Foto",
@@ -322,25 +401,32 @@
       signCity: "Cianjur, .............................. 2026", signRole: "Khodim Pondok Pesantren Al-Barkah",
       signName: "Bagus Haziratul Qodsiyah, S.Pd., M.A.", askPin: "Masukkan PIN Khodim:",
       period: "Periode Laporan: ", pStart: "Awal", pTo: "s/d", pNow: "Sekarang", wordsUnit: "kata",
-      micIdle: "⚪ Siap merekam", micRec: "🔴 Mendengarkan suara...", micSilent: "🟡 Belum ada suara masuk...",
+      micIdle: "⚪ Siap merekam", micRec: "🔴 Mendengarkan suara...",
+      micPaused: "⏸️ Rekaman dijeda — ketuk Lanjutkan untuk menyambung",
+      micSilent: "🟡 Belum ada suara masuk...",
       errEmpty: "Rekam atau ketik catatan kegiatan terlebih dahulu.",
-      saving: "⏳ AI sedang merapikan, menerjemahkan ke Arab, & menyimpan...",
-      saved: "✅ Berhasil dirapikan AI (Indonesia & Arab) dan tersimpan!",
+      aiWorking: "⏳ AI sedang merapikan & menerjemahkan ke Bahasa Arab...",
+      aiDone: "✅ Selesai! Silakan periksa atau edit kolom di bawah, lalu klik Simpan Rekam Jejak.",
+      saving: "⏳ Menyimpan ke Google Sheets...",
+      saved: "✅ Berhasil tersimpan dan tampil di tabel!",
       errPrefix: "❌ Gagal: ",
-      alertMax: "🛑 Batas 500 kata tercapai! Klik 'Proses AI & Langsung Simpan' dulu, lalu lanjutkan di catatan berikutnya.",
+      alertMax: "🛑 Batas 500 kata tercapai! Klik 'Proses AI' dulu, lalu lanjutkan di catatan berikutnya.",
       alertNear: "⚠️ Hampir penuh ({w}/500 kata). Segera akhiri kalimat.",
-      alertSilence: "⚠️ Tidak ada suara terbaca selama 8 detik. Pastikan mikrofon tidak tertutup."
+      alertSilence: "⚠️ Tidak ada suara terbaca selama 8 detik. Pastikan mikrofon aktif."
     },
     ar: {
       title: "معهد البركة — سجل أنشطة خادم المعهد",
       subtitle: "التقرير الدوري لأنشطة خادم المعهد للمؤسسة والمتبرعين",
       btnLang: "Bahasa Indonesia", btnAdminLock: "🔐 وضع الخادم", btnAdminOpen: "🔓 وضع الخادم (مفعل)",
-      btnPrint: "🖨️ طباعة / PDF", btnMicStart: "🎤 بدء التسجيل الصوتي",
-      btnMicPause: "⏸️ إيقاف مؤقت",
-      btnMicResume: "▶️ متابعة التسجيل",
-      micPaused: "⏸️ تم الإيقاف المؤقت — اضغط متابعة للإكمال",
-      btnCam: "📷 كاميرا", btnGal: "🖼️ المعرض", btnSave: "✨ تنسيق وحفظ مباشر بالذكاء",
-      btnClear: "مسح", phVoice: "اضغط للتسجيل الصوتي وتحدث بالإندونيسية عن النشاط، وسيقوم الذكاء الاصطناعي بالتنسيق والترجمة والحفظ تلقائياً...",
+      btnPrint: "🖨️ طباعة / PDF",
+      step1: "١. سجّل الصوت أو اكتب الملاحظة، ثم اضغط معالجة الذكاء الاصطناعي",
+      step2: "٢. راجع وعدّل نتيجة الذكاء الاصطناعي أدناه قبل الحفظ",
+      btnMicStart: "🎤 بدء التسجيل الصوتي", btnMicPause: "⏸️ إيقاف مؤقت", btnMicResume: "▶️ متابعة التسجيل",
+      btnCam: "📷 كاميرا", btnGal: "🖼️ المعرض",
+      btnAI: "✨ معالجة بالذكاء الاصطناعي (ملء الحقول)", btnClear: "مسح",
+      lblDate: "التاريخ", lblTime: "الوقت / الساعة", lblCat: "الفئة",
+      btnSave: "💾 حفظ في السجل",
+      phVoice: "اضغط للتسجيل الصوتي وتحدث بالإندونيسية عن النشاط...",
       from: "من تاريخ", to: "إلى تاريخ", fcat: "الفئة", all: "جميع الفئات",
       refresh: "🔄 تحديث", loading: "⏳ جاري التحميل...",
       thNo: "م", thTime: "التاريخ والوقت", thPlace: "مكان الحدث", thEvent: "الحدث وتفاصيل النشاط", thFoto: "الصورة",
@@ -348,16 +434,33 @@
       signCity: "تشانجور، .............................. 2026", signRole: "خادم معهد البركة الإسلامي",
       signName: "باغوس حظيرة القدسية، ماجستير", askPin: "أدخل رمز الإدارة (PIN):",
       period: "فترة التقرير: ", pStart: "البداية", pTo: "حتى", pNow: "الآن", wordsUnit: "كلمة",
-      micIdle: "⚪ جاهز للتسجيل", micRec: "🔴 جاري الاستماع...", micSilent: "🟡 لا يوجد صوت مسموع...",
+      micIdle: "⚪ جاهز للتسجيل", micRec: "🔴 جاري الاستماع...",
+      micPaused: "⏸️ تم الإيقاف المؤقت — اضغط متابعة للإكمال",
+      micSilent: "🟡 لا يوجد صوت مسموع...",
       errEmpty: "يرجى تسجيل الصوت أو كتابة الملاحظة أولاً.",
-      saving: "⏳ يقوم الذكاء الاصطناعي بالتنسيق والترجمة والحفظ...",
-      saved: "✅ تم التنسيق والترجمة والحفظ بنجاح!",
+      aiWorking: "⏳ يقوم الذكاء الاصطناعي بالتنسيق والترجمة للعربية...",
+      aiDone: "✅ تم بنجاح! يرجى المراجعة والتعديل أدناه ثم الضغط على حفظ.",
+      saving: "⏳ جاري الحفظ في Google Sheets...",
+      saved: "✅ تم الحفظ بنجاح وظهرت في الجدول!",
       errPrefix: "❌ خطأ: ",
-      alertMax: "🛑 تم بلوغ الحد الأقصى (500 كلمة)! احفظ الآن ثم أكمل في سجل جديد.",
+      alertMax: "🛑 تم بلوغ الحد الأقصى (500 كلمة)! اضغط معالجة الذكاء أولاً.",
       alertNear: "⚠️ اقتربت من الحد الأقصى ({w}/500 كلمة).",
       alertSilence: "⚠️ لم يُلتقط أي صوت لمدة 8 ثوانٍ. تأكد من الميكروفون."
     }
   };
+
+  function updateMicButton() {
+    const t = TEXT[lang];
+    const btn = document.getElementById('btnMic');
+    const hasText = document.getElementById('rawVoice').value.trim().length > 0;
+    if (isRecording) {
+      btn.classList.add('recording');
+      btn.textContent = t.btnMicPause;
+    } else {
+      btn.classList.remove('recording');
+      btn.textContent = hasText ? t.btnMicResume : t.btnMicStart;
+    }
+  }
 
   function applyLang() {
     const t = TEXT[lang];
@@ -369,12 +472,17 @@
     document.getElementById('btnLang').textContent = t.btnLang;
     document.getElementById('btnAdmin').textContent = adminPin ? t.btnAdminOpen : t.btnAdminLock;
     document.getElementById('btnPrint').textContent = t.btnPrint;
+    document.getElementById('t_step1').textContent = t.step1;
+    document.getElementById('t_step2').textContent = t.step2;
     document.getElementById('rawVoice').placeholder = t.phVoice;
-    updateMicButton();
     document.getElementById('btnCam').textContent = t.btnCam;
     document.getElementById('btnGal').textContent = t.btnGal;
-    document.getElementById('btnSave').textContent = t.btnSave;
+    document.getElementById('btnAI').textContent = t.btnAI;
     document.getElementById('btnClear').textContent = t.btnClear;
+    document.getElementById('t_lbl_date').textContent = t.lblDate;
+    document.getElementById('t_lbl_time').textContent = t.lblTime;
+    document.getElementById('t_lbl_cat').textContent = t.lblCat;
+    document.getElementById('btnSave').textContent = t.btnSave;
     document.getElementById('t_from').textContent = t.from;
     document.getElementById('t_to').textContent = t.to;
     document.getElementById('t_fcat').textContent = t.fcat;
@@ -388,12 +496,18 @@
     document.getElementById('t_sign_role').textContent = t.signRole;
     document.getElementById('t_sign_name').textContent = t.signName;
 
+    const fCat = document.getElementById('fCat');
+    const prevF = fCat.value;
+    fCat.innerHTML = Object.entries(CATEGORIES).map(([k, v]) => `<option value="${k}">${v[lang]}</option>`).join('');
+    if (prevF) fCat.value = prevF;
+
     const filterCat = document.getElementById('filterCat');
     const prevFC = filterCat.value || 'ALL';
     filterCat.innerHTML = `<option value="ALL">${t.all}</option>` +
       Object.entries(CATEGORIES).map(([k, v]) => `<option value="${k}">${v[lang]}</option>`).join('');
     filterCat.value = prevFC;
 
+    updateMicButton();
     updateVoiceMeter();
     renderTable();
   }
@@ -424,6 +538,15 @@
     el.textContent = msg;
   }
 
+  function clearHighlights() {
+    ['fDate', 'fTime', 'fCat', 'fPlaceId', 'fTitleId', 'fDescId', 'fPlaceAr', 'fTitleAr', 'fDescAr']
+      .forEach(id => document.getElementById(id).classList.remove('ai-filled'));
+  }
+
+  function markFilled(id) {
+    document.getElementById(id).classList.add('ai-filled');
+  }
+
   function updateVoiceMeter() {
     const t = TEXT[lang];
     const text = document.getElementById('rawVoice').value.trim();
@@ -447,19 +570,6 @@
     return words;
   }
 
-  // ===== REKAM SUARA ANTI-DUPLIKASI (MODE AUTO-RESUME PER KALIMAT) =====
-function updateMicButton() {
-    const t = TEXT[lang];
-    const btn = document.getElementById('btnMic');
-    const hasText = document.getElementById('rawVoice').value.trim().length > 0;
-    if (isRecording) {
-      btn.classList.add('recording');
-      btn.textContent = t.btnMicPause;
-    } else {
-      btn.classList.remove('recording');
-      btn.textContent = hasText ? t.btnMicResume : t.btnMicStart;
-    }
-  }// Kamus koreksi otomatis istilah pesantren & lokal saat suara masuk
   function perbaikiTypoSuara(teks) {
     const kamus = [
       [/\bkodim\b/gi, 'Khodim'],
@@ -479,9 +589,7 @@ function updateMicButton() {
       [/\bsofyan\b/gi, 'Sopyan']
     ];
     let hasil = teks;
-    kamus.forEach(([pola, ganti]) => {
-      hasil = hasil.replace(pola, ganti);
-    });
+    kamus.forEach(([pola, ganti]) => { hasil = hasil.replace(pola, ganti); });
     return hasil;
   }
 
@@ -492,7 +600,6 @@ function updateMicButton() {
     recognition.continuous = true;
     recognition.interimResults = true;
 
-    // Simpan teks yang sudah ada sebelum sesi ini dimulai (kunci anti-duplikasi)
     sessionBaseText = document.getElementById('rawVoice').value.trim();
 
     recognition.onstart = () => {
@@ -504,7 +611,7 @@ function updateMicButton() {
       resetSilenceTimer();
     };
 
-recognition.onresult = (event) => {
+    recognition.onresult = (event) => {
       resetSilenceTimer();
       showBox('voiceAlert', '', '');
 
@@ -534,11 +641,11 @@ recognition.onresult = (event) => {
     recognition.onerror = (event) => {
       clearTimeout(silenceTimer);
       if (event.error === 'not-allowed') {
-        showBox('voiceAlert', 'err', '❌ Izin mikrofon ditolak. Pastikan buka lewat Google Chrome (bukan browser WhatsApp) dan izinkan mikrofon.');
+        showBox('voiceAlert', 'err', '❌ Izin mikrofon ditolak. Pastikan buka lewat Google Chrome.');
       } else if (event.error === 'no-speech') {
-        showBox('voiceAlert', 'warn', '⏸️ Tidak ada suara masuk. Ketuk "Lanjutkan Rekam" jika ingin menyambung.');
+        showBox('voiceAlert', 'warn', '⏸️ Tidak ada suara masuk. Ketuk "Lanjutkan Rekam" untuk menyambung.');
       } else if (event.error !== 'aborted') {
-        showBox('voiceAlert', 'warn', '⏸️ Rekaman terhenti (' + event.error + '). Teks aman—ketuk "Lanjutkan Rekam" untuk menyambung.');
+        showBox('voiceAlert', 'warn', '⏸️ Rekaman dijeda (' + event.error + '). Ketuk "Lanjutkan Rekam" untuk menyambung.');
       }
     };
 
@@ -552,7 +659,7 @@ recognition.onresult = (event) => {
         document.getElementById('micLiveStatus').textContent = TEXT[lang].micPaused;
       } else if (hasText && updateVoiceMeter() < MAX_WORDS) {
         document.getElementById('micLiveStatus').textContent = TEXT[lang].micPaused;
-        showBox('voiceAlert', 'warn', '⏸️ Rekaman dijeda otomatis oleh browser. Teks Anda aman—ketuk "▶️ Lanjutkan Rekam" untuk menyambung.');
+        showBox('voiceAlert', 'warn', '⏸️ Rekaman dijeda otomatis. Teks aman—ketuk "▶️ Lanjutkan Rekam" untuk menyambung.');
       } else {
         document.getElementById('micLiveStatus').textContent = TEXT[lang].micIdle;
       }
@@ -576,19 +683,14 @@ recognition.onresult = (event) => {
     manualPause = true;
     isRecording = false;
     clearTimeout(silenceTimer);
-    if (recognition) {
-      try { recognition.stop(); } catch (e) {}
-    }
+    if (recognition) { try { recognition.stop(); } catch (e) {} }
     updateMicButton();
   }
 
   function toggleMic() {
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRec) { alert('Gunakan Google Chrome untuk rekam suara.'); return; }
-    if (isRecording) {
-      stopMic();
-      return;
-    }
+    if (isRecording) { stopMic(); return; }
     if (updateVoiceMeter() >= MAX_WORDS) return;
     startRecSession();
   }
@@ -616,60 +718,121 @@ recognition.onresult = (event) => {
     reader.readAsDataURL(file);
   }
 
-  function clearInput() {
+  function clearAll() {
     if (isRecording) stopMic();
     document.getElementById('rawVoice').value = '';
+    document.getElementById('logForm').reset();
+    document.getElementById('fDate').valueAsDate = new Date();
     currentImageBase64 = '';
     document.getElementById('fCam').value = '';
     document.getElementById('fGal').value = '';
     document.getElementById('fotoChip').classList.add('hidden');
+    clearHighlights();
     showBox('voiceAlert', '', '');
+    showBox('aiAlert', '', '');
     showBox('saveAlert', '', '');
     updateVoiceMeter();
-    updateMicButton(); // <-- Tambahkan baris ini
+    updateMicButton();
   }
 
-  // ===== 1 TOMBOL: PROSES AI & LANGSUNG SIMPAN =====
-  async function quickSave() {
+  // ===== TAHAP 1: PROSES AI & ISI KOLOM UNTUK DIKOREKSI =====
+  async function processAI() {
     if (isRecording) stopMic();
     const t = TEXT[lang];
     const rawText = document.getElementById('rawVoice').value.trim();
-    if (!rawText) { showBox('saveAlert', 'warn', t.errEmpty); return; }
+    if (!rawText) { showBox('aiAlert', 'warn', t.errEmpty); return; }
 
-    const btn = document.getElementById('btnSave');
+    const btn = document.getElementById('btnAI');
     btn.disabled = true;
-    showBox('saveAlert', 'warn', t.saving);
+    clearHighlights();
+    showBox('aiAlert', 'warn', t.aiWorking);
 
     try {
       const res = await fetch(APPS_SCRIPT_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({
-          action: 'quick_save',
+          action: 'ai_polish',
           pin: adminPin,
           tanggal: document.getElementById('fDate').value,
-          rawText: rawText,
-          imageBase64: currentImageBase64
+          rawText: rawText
         })
       });
       const json = await res.json();
+      if (json.status === 'ok' && json.result) {
+        const r = json.result;
+        if (r.tanggal && /^\d{4}-\d{2}-\d{2}$/.test(r.tanggal)) {
+          document.getElementById('fDate').value = r.tanggal; markFilled('fDate');
+        }
+        if (r.waktu) { document.getElementById('fTime').value = r.waktu; markFilled('fTime'); }
+        if (r.kategori && CATEGORIES[r.kategori]) {
+          document.getElementById('fCat').value = r.kategori; markFilled('fCat');
+        }
+        if (r.tempat_id) { document.getElementById('fPlaceId').value = r.tempat_id; markFilled('fPlaceId'); }
+        if (r.tempat_ar) { document.getElementById('fPlaceAr').value = r.tempat_ar; markFilled('fPlaceAr'); }
+        if (r.judul_id)  { document.getElementById('fTitleId').value = r.judul_id;  markFilled('fTitleId'); }
+        if (r.judul_ar)  { document.getElementById('fTitleAr').value = r.judul_ar;  markFilled('fTitleAr'); }
+        if (r.peristiwa_id) { document.getElementById('fDescId').value = r.peristiwa_id; markFilled('fDescId'); }
+        if (r.peristiwa_ar) { document.getElementById('fDescAr').value = r.peristiwa_ar; markFilled('fDescAr'); }
+
+        const m = r.model_used ? ` [${r.model_used}]` : '';
+        showBox('aiAlert', 'ok', t.aiDone + m);
+      } else {
+        showBox('aiAlert', 'err', t.errPrefix + (json.message || 'Error'));
+      }
+    } catch (e) {
+      showBox('aiAlert', 'err', t.errPrefix + e.message);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  // ===== TAHAP 2: SIMPAN HASIL YANG SUDAH DIKOREKSI =====
+  async function saveLog(e) {
+    e.preventDefault();
+    const t = TEXT[lang];
+    const btn = document.getElementById('btnSave');
+    btn.disabled = true;
+    showBox('saveAlert', 'warn', t.saving);
+
+    try {
+      const payload = {
+        action: 'save',
+        pin: adminPin,
+        tanggal: document.getElementById('fDate').value,
+        waktu: document.getElementById('fTime').value,
+        kategori: document.getElementById('fCat').value,
+        tempat_id: document.getElementById('fPlaceId').value,
+        tempat_ar: document.getElementById('fPlaceAr').value,
+        judul_id: document.getElementById('fTitleId').value,
+        judul_ar: document.getElementById('fTitleAr').value,
+        peristiwa_id: document.getElementById('fDescId').value,
+        peristiwa_ar: document.getElementById('fDescAr').value,
+        imageBase64: currentImageBase64
+      };
+
+      const res = await fetch(APPS_SCRIPT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      const json = await res.json();
       if (json.status === 'ok') {
-        clearInput();
-        const m = json.model_used ? ` [${json.model_used}]` : '';
-        showBox('saveAlert', 'ok', t.saved + m);
+        clearAll();
+        showBox('saveAlert', 'ok', t.saved);
         await loadData();
       } else {
         showBox('saveAlert', 'err', t.errPrefix + (json.message || 'Error'));
       }
-    } catch (e) {
-      showBox('saveAlert', 'err', t.errPrefix + e.message);
+    } catch (err) {
+      showBox('saveAlert', 'err', t.errPrefix + err.message);
     } finally {
       btn.disabled = false;
     }
   }
 
   async function loadData() {
-    if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL === 'https://script.google.com/macros/s/AKfycbyRImgvQOcajmao6226RhbJc8A3MHxVi6BtHSKiN4KIx3fY6BMqRadVUc7ogr_pXUKa/exec') return;
+    if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL === 'PASTE_URL_APPS_SCRIPT_REKAM_JEJAK_DISINI') return;
     const btn = document.getElementById('btnRefresh');
     btn.disabled = true;
     btn.textContent = TEXT[lang].loading;
