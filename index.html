@@ -280,7 +280,7 @@
 </div>
 
 <script>
-  const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyiw2jEhtuJhsq3Y6-_oCSbSRgsiuEDim9ybDPSGmu829qzDolsjkZ6vB0o2ZoPN4GE/exec';
+  const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyRImgvQOcajmao6226RhbJc8A3MHxVi6BtHSKiN4KIx3fY6BMqRadVUc7ogr_pXUKa/exec';
   const MAX_WORDS = 500;
 
   let lang = 'id';
@@ -459,6 +459,30 @@ function updateMicButton() {
       btn.classList.remove('recording');
       btn.textContent = hasText ? t.btnMicResume : t.btnMicStart;
     }
+  }// Kamus koreksi otomatis istilah pesantren & lokal saat suara masuk
+  function perbaikiTypoSuara(teks) {
+    const kamus = [
+      [/\bkodim\b/gi, 'Khodim'],
+      [/\bmahad\b/gi, "Ma'had"],
+      [/\bal[\s-]?barokah\b/gi, 'Al-Barkah'],
+      [/\bal[\s-]?barka\b/gi, 'Al-Barkah'],
+      [/\bustadz?\b/gi, 'Ustaz'],
+      [/\bemis\b/gi, 'EMIS'],
+      [/\b(elpeje|lpj)\b/gi, 'LPJ'],
+      [/\bbos\b/gi, 'BOS'],
+      [/\bmts\b/gi, 'MTs'],
+      [/\bwib\b/gi, 'WIB'],
+      [/\bkutawaringin\b/gi, 'Kutawaringin'],
+      [/\bbojong\s?picung\b/gi, 'Bojongpicung'],
+      [/\bcianjur\b/gi, 'Cianjur'],
+      [/\bdofir\b/gi, 'Dhofir'],
+      [/\bsofyan\b/gi, 'Sopyan']
+    ];
+    let hasil = teks;
+    kamus.forEach(([pola, ganti]) => {
+      hasil = hasil.replace(pola, ganti);
+    });
+    return hasil;
   }
 
   function startRecSession() {
@@ -480,20 +504,28 @@ function updateMicButton() {
       resetSilenceTimer();
     };
 
-    recognition.onresult = (event) => {
+recognition.onresult = (event) => {
       resetSilenceTimer();
       showBox('voiceAlert', '', '');
 
-      // Susun ulang hasil sesi ini dari index 0 agar kata tidak pernah berulang
-      let sessionText = '';
+      let sessionFinal = '';
+      let sessionInterim = '';
       for (let i = 0; i < event.results.length; i++) {
-        sessionText += event.results[i][0].transcript + ' ';
+        const transcript = event.results[i][0].transcript;
+        if (event.results[i].isFinal) {
+          sessionFinal += transcript + ' ';
+        } else {
+          sessionInterim += transcript + ' ';
+        }
       }
 
-      const cleanSession = sessionText.replace(/\s+/g, ' ').trim();
+      const cleanFinal = perbaikiTypoSuara(sessionFinal.replace(/\s+/g, ' ').trim());
+      const cleanInterim = sessionInterim.replace(/\s+/g, ' ').trim();
+      const sessionAll = [cleanFinal, cleanInterim].filter(Boolean).join(' ');
+
       const combined = sessionBaseText
-        ? (sessionBaseText + ' ' + cleanSession)
-        : cleanSession;
+        ? (sessionBaseText + (sessionAll ? ' ' + sessionAll : ''))
+        : sessionAll;
 
       document.getElementById('rawVoice').value = combined;
       updateVoiceMeter();
@@ -637,7 +669,7 @@ function updateMicButton() {
   }
 
   async function loadData() {
-    if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL === 'https://script.google.com/macros/s/AKfycbyiw2jEhtuJhsq3Y6-_oCSbSRgsiuEDim9ybDPSGmu829qzDolsjkZ6vB0o2ZoPN4GE/exec') return;
+    if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL === 'https://script.google.com/macros/s/AKfycbyRImgvQOcajmao6226RhbJc8A3MHxVi6BtHSKiN4KIx3fY6BMqRadVUc7ogr_pXUKa/exec') return;
     const btn = document.getElementById('btnRefresh');
     btn.disabled = true;
     btn.textContent = TEXT[lang].loading;
