@@ -288,12 +288,12 @@
   let allRows = [];
   let currentImageBase64 = '';
 
-  // Variabel Rekam Suara Anti-Duplikasi
+// Variabel Rekam Suara (Anti-Duplikasi + Support Pause/Resume)
   let recognition = null;
   let isRecording = false;
-  let manualStop = false;
+  let manualPause = false;
   let silenceTimer = null;
-  let lastFinalChunk = '';
+  let sessionBaseText = '';
 
   const CATEGORIES = {
     koordinasi:   { id: 'Koordinasi & Rapat', ar: 'التنسيق والاجتماعات' },
@@ -309,7 +309,10 @@
       title: "Ma'had Al-Barkah — Rekam Jejak Khodim",
       subtitle: "Laporan Aktivitas Khodim Pondok Pesantren untuk Yayasan & Donatur",
       btnLang: "العربية", btnAdminLock: "🔐 Mode Khodim", btnAdminOpen: "🔓 Mode Khodim (Aktif)",
-      btnPrint: "🖨️ Cetak / PDF", btnMicStart: "🎤 Mulai Rekam Suara", btnMicStop: "⏹️ Selesai Merekam",
+      btnPrint: "🖨️ Cetak / PDF", btnMicStart: "🎤 Mulai Rekam Suara",
+      btnMicPause: "⏸️ Jeda (Pause)",
+      btnMicResume: "▶️ Lanjutkan Rekam",
+      micPaused: "⏸️ Rekaman dijeda — ketuk Lanjutkan untuk menyambung",
       btnCam: "📷 Kamera", btnGal: "🖼️ Galeri", btnSave: "✨ Proses AI & Langsung Simpan",
       btnClear: "Bersihkan", phVoice: "Tekan Rekam Suara lalu ceritakan kegiatan Anda (waktu, tempat, peristiwa). AI otomatis merapikan & menerjemahkan ke Arab saat disimpan...",
       from: "Dari Tanggal", to: "Sampai Tanggal", fcat: "Kategori", all: "Semua Kategori",
@@ -332,7 +335,10 @@
       title: "معهد البركة — سجل أنشطة خادم المعهد",
       subtitle: "التقرير الدوري لأنشطة خادم المعهد للمؤسسة والمتبرعين",
       btnLang: "Bahasa Indonesia", btnAdminLock: "🔐 وضع الخادم", btnAdminOpen: "🔓 وضع الخادم (مفعل)",
-      btnPrint: "🖨️ طباعة / PDF", btnMicStart: "🎤 بدء التسجيل الصوتي", btnMicStop: "⏹️ إيقاف التسجيل",
+      btnPrint: "🖨️ طباعة / PDF", btnMicStart: "🎤 بدء التسجيل الصوتي",
+      btnMicPause: "⏸️ إيقاف مؤقت",
+      btnMicResume: "▶️ متابعة التسجيل",
+      micPaused: "⏸️ تم الإيقاف المؤقت — اضغط متابعة للإكمال",
       btnCam: "📷 كاميرا", btnGal: "🖼️ المعرض", btnSave: "✨ تنسيق وحفظ مباشر بالذكاء",
       btnClear: "مسح", phVoice: "اضغط للتسجيل الصوتي وتحدث بالإندونيسية عن النشاط، وسيقوم الذكاء الاصطناعي بالتنسيق والترجمة والحفظ تلقائياً...",
       from: "من تاريخ", to: "إلى تاريخ", fcat: "الفئة", all: "جميع الفئات",
@@ -364,7 +370,7 @@
     document.getElementById('btnAdmin').textContent = adminPin ? t.btnAdminOpen : t.btnAdminLock;
     document.getElementById('btnPrint').textContent = t.btnPrint;
     document.getElementById('rawVoice').placeholder = t.phVoice;
-    document.getElementById('btnMic').textContent = isRecording ? t.btnMicStop : t.btnMicStart;
+    updateMicButton();
     document.getElementById('btnCam').textContent = t.btnCam;
     document.getElementById('btnGal').textContent = t.btnGal;
     document.getElementById('btnSave').textContent = t.btnSave;
@@ -442,85 +448,116 @@
   }
 
   // ===== REKAM SUARA ANTI-DUPLIKASI (MODE AUTO-RESUME PER KALIMAT) =====
+function updateMicButton() {
+    const t = TEXT[lang];
+    const btn = document.getElementById('btnMic');
+    const hasText = document.getElementById('rawVoice').value.trim().length > 0;
+    if (isRecording) {
+      btn.classList.add('recording');
+      btn.textContent = t.btnMicPause;
+    } else {
+      btn.classList.remove('recording');
+      btn.textContent = hasText ? t.btnMicResume : t.btnMicStart;
+    }
+  }
+
   function startRecSession() {
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
     recognition = new SpeechRec();
     recognition.lang = 'id-ID';
-    recognition.continuous = false;      // Kunci anti kata berulang di Chrome HP
-    recognition.interimResults = false;  // Hanya tulis hasil kalimat yang sudah jelas
+    recognition.continuous = true;
+    recognition.interimResults = true;
+
+    // Simpan teks yang sudah ada sebelum sesi ini dimulai (kunci anti-duplikasi)
+    sessionBaseText = document.getElementById('rawVoice').value.trim();
 
     recognition.onstart = () => {
+      isRecording = true;
+      manualPause = false;
+      updateMicButton();
       document.getElementById('micLiveStatus').textContent = TEXT[lang].micRec;
-      clearTimeout(silenceTimer);
-      silenceTimer = setTimeout(() => {
-        if (isRecording) {
-          document.getElementById('micLiveStatus').textContent = TEXT[lang].micSilent;
-          showBox('voiceAlert', 'warn', TEXT[lang].alertSilence);
-        }
-      }, 8000);
+      showBox('voiceAlert', '', '');
+      resetSilenceTimer();
     };
 
     recognition.onresult = (event) => {
-      clearTimeout(silenceTimer);
+      resetSilenceTimer();
       showBox('voiceAlert', '', '');
-      const chunk = (event.results[0] && event.results[0][0]) ? event.results[0][0].transcript.trim() : '';
-      if (chunk && chunk !== lastFinalChunk) {
-        lastFinalChunk = chunk;
-        const box = document.getElementById('rawVoice');
-        box.value = box.value.trim() ? (box.value.trim() + ' ' + chunk) : chunk;
-        updateVoiceMeter();
+
+      // Susun ulang hasil sesi ini dari index 0 agar kata tidak pernah berulang
+      let sessionText = '';
+      for (let i = 0; i < event.results.length; i++) {
+        sessionText += event.results[i][0].transcript + ' ';
       }
+
+      const cleanSession = sessionText.replace(/\s+/g, ' ').trim();
+      const combined = sessionBaseText
+        ? (sessionBaseText + ' ' + cleanSession)
+        : cleanSession;
+
+      document.getElementById('rawVoice').value = combined;
+      updateVoiceMeter();
     };
 
     recognition.onerror = (event) => {
+      clearTimeout(silenceTimer);
       if (event.error === 'not-allowed') {
-        manualStop = true;
-        stopMic();
-        showBox('voiceAlert', 'err', '❌ Izin mikrofon ditolak browser.');
+        showBox('voiceAlert', 'err', '❌ Izin mikrofon ditolak. Pastikan buka lewat Google Chrome (bukan browser WhatsApp) dan izinkan mikrofon.');
+      } else if (event.error === 'no-speech') {
+        showBox('voiceAlert', 'warn', '⏸️ Tidak ada suara masuk. Ketuk "Lanjutkan Rekam" jika ingin menyambung.');
+      } else if (event.error !== 'aborted') {
+        showBox('voiceAlert', 'warn', '⏸️ Rekaman terhenti (' + event.error + '). Teks aman—ketuk "Lanjutkan Rekam" untuk menyambung.');
       }
     };
 
     recognition.onend = () => {
       clearTimeout(silenceTimer);
-      // Jika belum klik Stop dan kata belum penuh, langsung sambung otomatis!
-      if (isRecording && !manualStop && updateVoiceMeter() < MAX_WORDS) {
-        setTimeout(() => {
-          if (isRecording && !manualStop) {
-            try { startRecSession(); } catch (e) {}
-          }
-        }, 150);
+      isRecording = false;
+      updateMicButton();
+
+      const hasText = document.getElementById('rawVoice').value.trim().length > 0;
+      if (manualPause) {
+        document.getElementById('micLiveStatus').textContent = TEXT[lang].micPaused;
+      } else if (hasText && updateVoiceMeter() < MAX_WORDS) {
+        document.getElementById('micLiveStatus').textContent = TEXT[lang].micPaused;
+        showBox('voiceAlert', 'warn', '⏸️ Rekaman dijeda otomatis oleh browser. Teks Anda aman—ketuk "▶️ Lanjutkan Rekam" untuk menyambung.');
       } else {
-        stopMic();
+        document.getElementById('micLiveStatus').textContent = TEXT[lang].micIdle;
       }
     };
 
     recognition.start();
   }
 
-  function stopMic() {
-    isRecording = false;
-    manualStop = true;
+  function resetSilenceTimer() {
     clearTimeout(silenceTimer);
-    if (recognition) { try { recognition.stop(); } catch (e) {} }
-    const btn = document.getElementById('btnMic');
-    btn.classList.remove('recording');
-    btn.textContent = TEXT[lang].btnMicStart;
-    document.getElementById('micLiveStatus').textContent = TEXT[lang].micIdle;
+    if (!isRecording) return;
+    silenceTimer = setTimeout(() => {
+      if (isRecording) {
+        document.getElementById('micLiveStatus').textContent = TEXT[lang].micSilent;
+        showBox('voiceAlert', 'warn', TEXT[lang].alertSilence);
+      }
+    }, 8000);
+  }
+
+  function stopMic() {
+    manualPause = true;
+    isRecording = false;
+    clearTimeout(silenceTimer);
+    if (recognition) {
+      try { recognition.stop(); } catch (e) {}
+    }
+    updateMicButton();
   }
 
   function toggleMic() {
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRec) { alert('Gunakan Google Chrome untuk rekam suara.'); return; }
-    if (isRecording) { stopMic(); return; }
+    if (isRecording) {
+      stopMic();
+      return;
+    }
     if (updateVoiceMeter() >= MAX_WORDS) return;
-
-    isRecording = true;
-    manualStop = false;
-    lastFinalChunk = '';
-    const btn = document.getElementById('btnMic');
-    btn.classList.add('recording');
-    btn.textContent = TEXT[lang].btnMicStop;
-    showBox('voiceAlert', '', '');
     startRecSession();
   }
 
@@ -557,6 +594,7 @@
     showBox('voiceAlert', '', '');
     showBox('saveAlert', '', '');
     updateVoiceMeter();
+    updateMicButton(); // <-- Tambahkan baris ini
   }
 
   // ===== 1 TOMBOL: PROSES AI & LANGSUNG SIMPAN =====
